@@ -44,6 +44,9 @@
 // the detected dance when it is empty. See bpm_genre_to_write.
 #define BPM_GENRE_TAG "GENRE"
 
+// The time signature for the three dances, from GENRE. See bpm_meter_for_genre.
+#define BPM_METER_TAG "METER"
+
 // Tuning and key. Not configurable either, for the same reason: a reader has
 // to know what these are called, and TUNING in particular is the field
 // beaTunes already writes in cents, so the two can sit in one library without
@@ -77,6 +80,7 @@ extern cfg_bool bpm_config_auto_write_tag;
 extern cfg_bool bpm_config_write_initial_bpm;
 extern cfg_bool bpm_config_write_bpm_algorithm;
 extern cfg_bool bpm_config_write_fbpm;
+extern cfg_bool bpm_config_write_meter;
 // Tuning and key
 extern cfg_bool bpm_config_detect_key;
 extern cfg_bool bpm_config_write_key;

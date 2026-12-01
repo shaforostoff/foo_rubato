@@ -233,7 +233,7 @@ Settings
 
 **Preferences > Plugins > Rubato BPM Analyzer > Configure** has the choices
 foo_rubato's preferences page has - BPM precision, the BPM field name,
-`INITIALBPM`, `FBPM`, the `BpmAlgorithm`/`KeyAlgorithm` attributions,
+`INITIALBPM`, `FBPM`, `METER` (off by default), the `BpmAlgorithm`/`KeyAlgorithm` attributions,
 whether to measure tuning and key at all and which of the key, `KEYCANDIDATES`,
 `KEYS`, `TUNING` and `RETUNECANDIDATES` to write, the diagnostic detail in the log, and with the windows, writing without
 the results window and the two tapping settings - with the same defaults. In

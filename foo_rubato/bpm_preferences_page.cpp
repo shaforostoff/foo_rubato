@@ -14,6 +14,7 @@ void bpm_preferences_page::reset()
 	CheckDlgButton(ID_CONFIG_WRITE_INITIAL_BPM, BST_CHECKED);
 	CheckDlgButton(ID_CONFIG_WRITE_BPM_ALGORITHM, BST_CHECKED);
 	CheckDlgButton(ID_CONFIG_WRITE_FBPM, BST_CHECKED);
+	CheckDlgButton(ID_CONFIG_WRITE_METER, BST_UNCHECKED);
 
 	// Tuning and key
 	CheckDlgButton(ID_CONFIG_DETECT_KEY, BST_CHECKED);
@@ -49,6 +50,7 @@ BOOL bpm_preferences_page::OnInitDialog(CWindow wndFocus, LPARAM lInitParam)
 	CheckDlgButton(ID_CONFIG_WRITE_INITIAL_BPM, bpm_config_write_initial_bpm ? BST_CHECKED : BST_UNCHECKED);
 	CheckDlgButton(ID_CONFIG_WRITE_BPM_ALGORITHM, bpm_config_write_bpm_algorithm ? BST_CHECKED : BST_UNCHECKED);
 	CheckDlgButton(ID_CONFIG_WRITE_FBPM, bpm_config_write_fbpm ? BST_CHECKED : BST_UNCHECKED);
+	CheckDlgButton(ID_CONFIG_WRITE_METER, bpm_config_write_meter ? BST_CHECKED : BST_UNCHECKED);
 
 	// Tuning and key
 	CheckDlgButton(ID_CONFIG_DETECT_KEY, bpm_config_detect_key ? BST_CHECKED : BST_UNCHECKED);
@@ -173,6 +175,7 @@ void bpm_preferences_page::apply()
 	bpm_config_write_initial_bpm = (IsDlgButtonChecked(ID_CONFIG_WRITE_INITIAL_BPM) == BST_CHECKED);
 	bpm_config_write_bpm_algorithm = (IsDlgButtonChecked(ID_CONFIG_WRITE_BPM_ALGORITHM) == BST_CHECKED);
 	bpm_config_write_fbpm = (IsDlgButtonChecked(ID_CONFIG_WRITE_FBPM) == BST_CHECKED);
+	bpm_config_write_meter = (IsDlgButtonChecked(ID_CONFIG_WRITE_METER) == BST_CHECKED);
 	bpm_config_detect_key = (IsDlgButtonChecked(ID_CONFIG_DETECT_KEY) == BST_CHECKED);
 	bpm_config_write_key = (IsDlgButtonChecked(ID_CONFIG_WRITE_KEY) == BST_CHECKED);
 	bpm_config_write_key_candidates = (IsDlgButtonChecked(ID_CONFIG_WRITE_KEY_CANDIDATES) == BST_CHECKED);
@@ -207,6 +210,7 @@ bool bpm_preferences_page::HasChanged()
 		bpm_config_write_initial_bpm != (IsDlgButtonChecked(ID_CONFIG_WRITE_INITIAL_BPM) == BST_CHECKED) ||
 		bpm_config_write_bpm_algorithm != (IsDlgButtonChecked(ID_CONFIG_WRITE_BPM_ALGORITHM) == BST_CHECKED) ||
 		bpm_config_write_fbpm != (IsDlgButtonChecked(ID_CONFIG_WRITE_FBPM) == BST_CHECKED) ||
+		bpm_config_write_meter != (IsDlgButtonChecked(ID_CONFIG_WRITE_METER) == BST_CHECKED) ||
 		bpm_config_detect_key != (IsDlgButtonChecked(ID_CONFIG_DETECT_KEY) == BST_CHECKED) ||
 		bpm_config_write_key != (IsDlgButtonChecked(ID_CONFIG_WRITE_KEY) == BST_CHECKED) ||
 		bpm_config_write_key_candidates != (IsDlgButtonChecked(ID_CONFIG_WRITE_KEY_CANDIDATES) == BST_CHECKED) ||

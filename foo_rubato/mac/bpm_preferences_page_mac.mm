@@ -39,6 +39,7 @@ namespace
 	NSButton       * _writeInitialBPM;
 	NSButton       * _writeAlgorithm;
 	NSButton       * _writeFBPM;
+	NSButton       * _writeMeter;
 	NSButton       * _detectKey;
 	NSButton       * _writeKey;
 	NSButton       * _writeKeyCandidates;
@@ -101,6 +102,8 @@ namespace
 	                                    action:@selector(onWriteAlgorithmChanged:)];
 	_writeFBPM       = [self checkboxWithTitle:@"Also write the BPM unrounded, to two decimals, as FBPM"
 	                                    action:@selector(onWriteFBPMChanged:)];
+	_writeMeter      = [self checkboxWithTitle:@"Write the time signature as METER for a Tango (4/4), Vals (3/4) or Milonga (2/4)"
+	                                    action:@selector(onWriteMeterChanged:)];
 
 	_detectKey   = [self checkboxWithTitle:@"Measure the tuning offset and the key"
 	                                action:@selector(onDetectKeyChanged:)];
@@ -128,6 +131,7 @@ namespace
 		@[ [NSGridCell emptyContentView],                 _writeInitialBPM ],
 		@[ [NSGridCell emptyContentView],                 _writeAlgorithm ],
 		@[ [NSGridCell emptyContentView],                 _writeFBPM ],
+		@[ [NSGridCell emptyContentView],                 _writeMeter ],
 		@[ [NSGridCell emptyContentView],                 _detectKey ],
 		@[ [NSGridCell emptyContentView],                 _writeKey ],
 		@[ [NSGridCell emptyContentView],                 _writeKeyCandidates ],
@@ -186,6 +190,7 @@ namespace
 	_writeInitialBPM.state = bpm_config_write_initial_bpm    ? NSControlStateValueOn : NSControlStateValueOff;
 	_writeAlgorithm.state  = bpm_config_write_bpm_algorithm  ? NSControlStateValueOn : NSControlStateValueOff;
 	_writeFBPM.state       = bpm_config_write_fbpm           ? NSControlStateValueOn : NSControlStateValueOff;
+	_writeMeter.state      = bpm_config_write_meter          ? NSControlStateValueOn : NSControlStateValueOff;
 	_detectKey.state       = bpm_config_detect_key           ? NSControlStateValueOn : NSControlStateValueOff;
 	_writeKey.state        = bpm_config_write_key            ? NSControlStateValueOn : NSControlStateValueOff;
 	_writeKeyCandidates.state = bpm_config_write_key_candidates ? NSControlStateValueOn : NSControlStateValueOff;
@@ -222,6 +227,11 @@ namespace
 - (IBAction)onWriteFBPMChanged:(id)sender
 {
 	bpm_config_write_fbpm = (_writeFBPM.state == NSControlStateValueOn);
+}
+
+- (IBAction)onWriteMeterChanged:(id)sender
+{
+	bpm_config_write_meter = (_writeMeter.state == NSControlStateValueOn);
 }
 
 //! Nothing is measured with detection off, so the three fields it would have

@@ -6,6 +6,10 @@ Change Log
 
 ### Version 0.2.3
 
+* **Write METER.** A new setting, off by default, writes `METER` from the
+  genre: `4/4` for Tango, `3/4` for Vals, `2/4` for Milonga, and nothing
+  for any other genre. The same in the DeaDBeeF plugin.
+
 * **RETUNE is your pick.** `RETUNECANDIDATES` carries every correction, a
   lone one included, and the setting is named for it. `RETUNE` is written
   only for a correction picked from the results window's right-click menu -

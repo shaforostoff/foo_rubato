@@ -19,6 +19,9 @@ cfg_bool bpm_config_write_bpm_algorithm(guid_bpm_config_write_bpm_algorithm, tru
 // wants the fraction the BPM tag was rounded away from. On by default because
 // it costs one field and the rounding is otherwise unrecoverable.
 cfg_bool bpm_config_write_fbpm(guid_bpm_config_write_fbpm, true);
+// METER from GENRE for the three dances. Off by default: it adds a field
+// nothing on the file asked for, and says only what the genre already says.
+cfg_bool bpm_config_write_meter(guid_bpm_config_write_meter, false);
 // Tuning and key. Detection is on by default: it roughly doubles the analysis,
 // which is still a small fraction of what decoding the track costs, and on
 // shellac transfers the tuning offset is the more useful of the two answers.

@@ -77,6 +77,11 @@ int main()
 	expect(str(genre_to_write("", "Tango", 0.99)), "Tango", "empty genre filled");
 	expect(str(genre_to_write(nullptr, "Vals", 0.98)), "Vals", "missing genre filled");
 	expect(genre_to_write(" ", "Tango", 0.97) == nullptr, "below the cutoff");
+	expect(str(meter_for_genre("Tango")), "4/4", "METER for a tango");
+	expect(str(meter_for_genre(" vals ")), "3/4", "METER for a vals, any case");
+	expect(str(meter_for_genre("Milonga")), "2/4", "METER for a milonga");
+	expect(meter_for_genre("Tango Vals") == nullptr, "no METER for a compound genre");
+	expect(meter_for_genre("Pop") == nullptr && meter_for_genre(nullptr) == nullptr, "no METER otherwise");
 	expect(genre_to_write("Jazz", "Tango", 1.0) == nullptr, "existing genre kept");
 	expect(genre_to_write("", "Other", 1.0) == nullptr, "Other is never a genre");
 

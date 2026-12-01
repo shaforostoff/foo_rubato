@@ -75,6 +75,7 @@ const char * const tag_tuning_algorithm = "TuningAlgorithm";
 const char * const tag_initial_bpm      = "INITIALBPM";
 const char * const tag_fbpm             = "FBPM";
 const char * const tag_genre            = "genre";
+const char * const tag_meter            = "METER";
 const char * const tag_key_candidates   = "KEYCANDIDATES";
 const char * const tag_key_pair         = "KEYS";
 const char * const tag_key_confidence   = "KEYCONFIDENCE";
@@ -114,6 +115,7 @@ const char settings_dialog_common[] =
 	"property \"Write INITIALBPM (the tempo the track opens at)\" checkbox rubato.write_initial_bpm 1;\n"
 	"property \"Write BpmAlgorithm and KeyAlgorithm\" checkbox rubato.write_algorithm 1;\n"
 	"property \"Write FBPM (the BPM to two decimals)\" checkbox rubato.write_fbpm 1;\n"
+	"property \"Write METER (4/4 Tango, 3/4 Vals, 2/4 Milonga)\" checkbox rubato.write_meter 0;\n"
 	"property \"Detect tuning and key\" checkbox rubato.detect_key 1;\n"
 	"property \"Write the key and KEYCONFIDENCE\" checkbox rubato.write_key 1;\n"
 	"property \"Write KEYCANDIDATES (with the key)\" checkbox rubato.write_key_candidates 1;\n"
@@ -286,6 +288,12 @@ void apply_analysis(DB_playItem_t * track, const std::string & path, const track
 		                                                a.confidence))
 			deadbeef->pl_replace_meta(track, tag_genre, genre);
 	}
+
+	// The time signature, from the genre the track now has - just written,
+	// or already there. Any other genre leaves METER alone.
+	if (s.write_meter)
+		if (const char * meter = rubato::meter_for_genre(deadbeef->pl_find_meta(track, tag_genre)))
+			deadbeef->pl_replace_meta(track, tag_meter, meter);
 
 	// How far to trust the key, beside it: the key alone reads as a fact, and
 	// it is right 79% of the time. KEYCANDIDATES and KEYS have their own
@@ -1106,6 +1114,7 @@ rubato::settings rubato::read_settings()
 	s.write_initial    = deadbeef->conf_get_int("rubato.write_initial_bpm", 1) != 0;
 	s.write_algorithm  = deadbeef->conf_get_int("rubato.write_algorithm", 1) != 0;
 	s.write_fbpm       = deadbeef->conf_get_int("rubato.write_fbpm", 1) != 0;
+	s.write_meter      = deadbeef->conf_get_int("rubato.write_meter", 0) != 0;
 	s.detect_key       = deadbeef->conf_get_int("rubato.detect_key", 1) != 0;
 	s.write_key        = deadbeef->conf_get_int("rubato.write_key", 1) != 0;
 	s.write_key_candidates = deadbeef->conf_get_int("rubato.write_key_candidates", 1) != 0;

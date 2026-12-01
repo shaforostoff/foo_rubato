@@ -440,6 +440,34 @@ inline const char * genre_to_write(const char * existing_genre, const char * rhy
 	return rhythm;
 }
 
+//! The METER for a genre: 4/4 for Tango, 3/4 for Vals, 2/4 for Milonga, and
+//! null for anything else, which leaves METER alone. Matched whole, ignoring
+//! case and surrounding blanks. As bpm_meter_for_genre in foo_rubato.
+inline const char * meter_for_genre(const char * genre)
+{
+	if (genre == nullptr) return nullptr;
+	while (*genre == ' ' || *genre == '	') genre++;
+	std::size_t n = std::strlen(genre);
+	while (n > 0 && (genre[n - 1] == ' ' || genre[n - 1] == '	')) n--;
+	static const struct { const char * genre; const char * meter; } meters[] = {
+		{ "Tango", "4/4" }, { "Vals", "3/4" }, { "Milonga", "2/4" },
+	};
+	for (const auto & m : meters)
+	{
+		if (std::strlen(m.genre) != n) continue;
+		std::size_t i = 0;
+		for (; i < n; i++)
+		{
+			char a = genre[i], b = m.genre[i];
+			if (a >= 'A' && a <= 'Z') a = char(a - 'A' + 'a');
+			if (b >= 'A' && b <= 'Z') b = char(b - 'A' + 'a');
+			if (a != b) break;
+		}
+		if (i == n) return m.meter;
+	}
+	return nullptr;
+}
+
 enum attribution
 {
 	attribution_none,

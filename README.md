@@ -182,6 +182,12 @@ harm than a missing one - about 4% of real tangos are left without one
 instead. `Other` is never written, and a genre already there is never
 replaced, even where the classifier disagrees with it.
 
+**Write METER**, off by default, adds the time signature for the three
+dances: `4/4` for a Tango, `3/4` for a Vals and `2/4` for a Milonga. It is
+read from the genre the file ends up with - the one just written, or the one
+already there - matched whole and ignoring case. Any other genre, or none,
+leaves `METER` as it is.
+
 The nine STFT and candidate-selection controls that used to fill an *Automatic
 Analysis* group are gone with the engine that read them. That was the original
 2009 algorithm, kept switchable through the 2025 port and removed in 0.1.0: it

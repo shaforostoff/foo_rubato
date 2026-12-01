@@ -40,6 +40,7 @@ struct settings
 	bool write_initial = true;
 	bool write_algorithm = true;
 	bool write_fbpm = true;
+	bool write_meter = false;
 	bool detect_key = true;
 	bool write_key = true;
 	bool write_key_candidates = true;

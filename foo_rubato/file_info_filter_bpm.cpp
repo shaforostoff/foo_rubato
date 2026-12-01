@@ -17,6 +17,7 @@ file_info_filter_bpm::file_info_filter_bpm(const metadb_handle_list & p_tracks,
 	, m_write_initial(bpm_config_write_initial_bpm)
 	, m_write_algorithm(bpm_config_write_bpm_algorithm)
 	, m_write_fbpm(bpm_config_write_fbpm)
+	, m_write_meter(bpm_config_write_meter)
 	, m_write_key(bpm_config_write_key)
 	, m_write_key_candidates(bpm_config_write_key_candidates)
 	, m_write_key_pair(bpm_config_write_key_pair)
@@ -47,6 +48,7 @@ file_info_filter_bpm::file_info_filter_bpm(metadb_handle_ptr p_track, const char
 	, m_write_initial(bpm_config_write_initial_bpm)
 	, m_write_algorithm(bpm_config_write_bpm_algorithm)
 	, m_write_fbpm(bpm_config_write_fbpm)
+	, m_write_meter(false)
 	, m_write_key(false)
 	, m_write_key_candidates(false)
 	, m_write_key_pair(false)
@@ -126,6 +128,14 @@ bool file_info_filter_bpm::apply_filter(metadb_handle_ptr p_track, t_filestats p
 	                                            r.rhythm_confidence,
 	                                            bpmcore::rhythm_name(bpmcore::rhythm_other)))
 		p_info.meta_set(BPM_GENRE_TAG, genre);
+
+	// The time signature, from the genre the file now has - the one just
+	// written, or the one already there, which is somebody's own call and
+	// outranks the classifier. Any other genre, or none, leaves METER alone:
+	// it is not a field this component owns.
+	if (m_write_meter)
+		if (const char * meter = bpm_meter_for_genre(p_info.meta_get(BPM_GENRE_TAG, 0)))
+			p_info.meta_set(BPM_METER_TAG, meter);
 
 	// How far to trust the key, beside it. The key on its own reads as a
 	// fact; it is right 79% of the time, and KEYCONFIDENCE, which says so,

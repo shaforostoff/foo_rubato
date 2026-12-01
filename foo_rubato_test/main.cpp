@@ -277,6 +277,12 @@ int main()
 	check(bpm_genre_to_write(nullptr, "", 1.0, "Other") == nullptr, "genre, not when nothing was measured");
 	check(bpm_genre_to_write("Pop", "Tango", 1.0, "Other") == nullptr, "genre, never replaces one");
 	check(bpm_genre_to_write("Tango", "Vals", 1.0, "Other") == nullptr, "genre, not even a tango one");
+	check_str(pfc::string8(bpm_meter_for_genre("Tango")), "4/4", "METER, tango");
+	check_str(pfc::string8(bpm_meter_for_genre(" vals ")), "3/4", "METER, vals, any case");
+	check_str(pfc::string8(bpm_meter_for_genre("MILONGA")), "2/4", "METER, milonga");
+	check(bpm_meter_for_genre("Tango Vals") == nullptr, "METER, not a compound genre");
+	check(bpm_meter_for_genre("Pop") == nullptr, "METER, not another genre");
+	check(bpm_meter_for_genre("") == nullptr && bpm_meter_for_genre(nullptr) == nullptr, "METER, no genre");
 
 	// --- whose attribution a field carries
 	check(bpm_attribution_of("Rubato;v=0.2.0", "Rubato") == bpm_attribution_ours, "attribution, ours");

@@ -77,6 +77,25 @@ inline const char * bpm_genre_to_write(const char * existing_genre, const char *
 	return rhythm;
 }
 
+//! The METER for a genre: 4/4 for Tango, 3/4 for Vals, 2/4 for Milonga, and
+//! null for anything else, which leaves METER as it is. Matched whole and
+//! regardless of case or surrounding blanks, so "Tango Vals" or "Milonga
+//! Candombe" is not one of the three.
+inline const char * bpm_meter_for_genre(const char * genre)
+{
+	if (genre == nullptr) return nullptr;
+	while (*genre == ' ' || *genre == '	') genre++;
+	t_size n = strlen(genre);
+	while (n > 0 && (genre[n - 1] == ' ' || genre[n - 1] == '	')) n--;
+	static const struct { const char * genre; const char * meter; } meters[] = {
+		{ "Tango", "4/4" }, { "Vals", "3/4" }, { "Milonga", "2/4" },
+	};
+	for (const auto & m : meters)
+		if (strlen(m.genre) == n && pfc::stricmp_ascii_ex(genre, n, m.genre, n) == 0)
+			return m.meter;
+	return nullptr;
+}
+
 //! Who an attribution field such as KeyAlgorithm says produced the value
 //! beside it.
 enum bpm_attribution
