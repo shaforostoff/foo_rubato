@@ -4,7 +4,7 @@ Rubato BPM Analyzer for foobar2000
 Change Log
 ----------
 
-### Version 0.2.3
+### Version 0.2.4
 
 * **Write METER.** A new setting, off by default, writes `METER` from the
   genre: `4/4` for Tango, `3/4` for Vals, `2/4` for Milonga, and nothing
@@ -18,21 +18,24 @@ Change Log
   now offered up to 1952 (behind A=440 from 1945), and A=442 from 1953. The
   same in the DeaDBeeF plugin.
 
+* **MODEBALANCE beside a parallel key.** When `KEYS` is a key and its
+  parallel (`Cm/C`), `MODEBALANCE` is measured against that parallel, which
+  had read `0% major` before, and counts only the stretches the two keys
+  hold, so it always agrees with the order of `KEYS`. Where it would read
+  `0% major` or `100% major`, it is the share spent on the dominant and
+  subdominant instead (`18% dominant (9% subdominant)`), unless both of
+  those are 0% too. A key and its parallel share a letter (`Ab/Abm`,
+  `C#/C#m`, not `Ab/G#m`), and `KEY` is spelt the way `KEYS` spells it. The
+  same in the DeaDBeeF plugin.
+
+### Version 0.2.3
+
 * **KEYS: the keys a song is held in longest.** Each 12 s window now also
   picks the best of all 24 keys, and the two that win the most windows are
   written as `KEYS` (for example `Bm/D`), the second only when it holds at
   least 15% of the windows. Below the high-confidence band, `KEY` takes the
   key held longest rather than the whole-track profile's answer, and
-  `MODEBALANCE` is measured against the reported key's own relative pair,
-  or against its parallel when `KEYS` is the two (`Cm/C`), which had read
-  `0% major` before. That balance counts only the stretches the two keys
-  hold, so it always agrees with the order of `KEYS`. Where it would read
-  `0% major` or `100% major`, `MODEBALANCE` is the share spent on the
-  dominant and subdominant instead (`18% dominant (9% subdominant)`),
-  unless both of those are 0% too.
-  A key and its parallel minor share a letter (`Ab/Abm`, `C#/C#m`, not
-  `Ab/G#m`), and `KEY` is spelt the way `KEYS` spells it. The same in the
-  DeaDBeeF plugin.
+  `MODEBALANCE` is measured against the reported key's own relative pair.
 
 * **FBPM and one key field.** `FBPM` holds the BPM to two decimals whatever
   the precision setting, taps included; Double and Halve scale it from its
