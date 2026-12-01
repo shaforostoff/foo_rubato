@@ -290,19 +290,34 @@ int main()
 	// A 1943 side reading 19.8 cents flat is simply at A=435 and wants nothing
 	// done to it; the alternative, that the transfer runs slow, is offered
 	// behind it along with the semitone wrap.
-	check_str(bpm_format_retune(k, 1943), "+0.00% to A=435", "RETUNE at A=435");
 	check_str(bpm_format_retune_candidates(k, 1943),
 	          "+0.00%@A=435 +1.15%@A=440", "RETUNECANDIDATES at A=435");
 
-	// The same measurement in 1950, when nobody was cutting at 435 any more,
-	// is a transfer running slow and wants speeding up - and there is only the
-	// one candidate, so the list is left off rather than repeating RETUNE.
-	check_str(bpm_format_retune(k, 1950), "+1.15% to A=440", "RETUNE at A=440");
-	check_str(bpm_format_retune_candidates(k, 1950), "", "one candidate writes no list");
+	// RETUNE is only what the results window's menu picked, by place in that list.
+	check_str(bpm_format_retune(k, 1943, -1), "", "no pick, no RETUNE");
+	check_str(bpm_format_retune(k, 1943, 0), "+0.00% to A=435", "first pick");
+	check_str(bpm_format_retune(k, 1943, 1), "+1.15% to A=440", "second pick");
+	check_str(bpm_format_retune(k, 1943, 2), "", "a pick past the list writes nothing");
+	check_str(bpm_format_retune_column(k, 1943, 1), "+1.15%@A=440", "the Retune column");
+	check_str(bpm_format_retune_column(k, 1943, -1), "", "a blank Retune column");
+	// Picking a pitch for several rows: each its own best candidate at it.
+	check(bpm_retune_pick_for_target(k, 1943, bpmcore::retune_a440) == 1, "A=440 is second in 1943");
+	check(bpm_retune_pick_for_target(k, 1950, bpmcore::retune_a440) == 0, "A=440 is first in 1950");
+	check(bpm_retune_pick_for_target(k, 1960, bpmcore::retune_a435) == -1, "no A=435 in 1960");
+	check(bpm_retune_pick_target(k, 1943, 1) == bpmcore::retune_a440, "a pick's pitch");
+	check(bpm_retune_pick_target(k, 1943, -1) == -1, "no pick, no pitch");
+
+	// The same measurement in 1950 is more likely a transfer running slow,
+	// so A=440 leads; A=435 is still offered to 1952, behind it.
+	check_str(bpm_format_retune_candidates(k, 1950),
+	          "+1.15%@A=440 +0.00%@A=435", "1950: A=440 first, A=435 behind");
+	// From 1953 A=435 is gone and A=442 comes in.
+	check_str(bpm_format_retune_candidates(k, 1960), "+1.15%@A=440 +1.61%@A=442",
+	          "1960: A=440 and A=442");
 
 	// Nothing to say, so nothing written - and the caller removes the field.
-	check_str(bpm_format_retune(k, 0), "", "no year, no retune");
-	check_str(bpm_format_retune(k, 1976), "", "1976 is past the window");
+	check_str(bpm_format_retune(k, 0, 0), "", "no year, no retune");
+	check_str(bpm_format_retune(k, 1976, 0), "", "1976 is past the window");
 
 	// --- the results window
 	check_str(bpm_format_key_column(k), "Dm (high)", "key column");
@@ -317,7 +332,7 @@ int main()
 	check_str(bpm_format_key_confidence(none), "", "no confidence");
 	check_str(bpm_format_mode_balance(none), "", "no mode balance");
 	check_str(bpm_format_tuning(none), "", "no tuning");
-	check_str(bpm_format_retune(none, 1943), "", "no retune");
+	check_str(bpm_format_retune(none, 1943, 0), "", "no retune");
 	check_str(bpm_format_key_column(none), "", "no key column");
 	check_str(bpm_format_tuning_column(none), "", "no tuning column");
 
@@ -325,7 +340,7 @@ int main()
 	bpmcore::key_analysis vague = sample();
 	vague.tuning_ok = false;
 	check_str(bpm_format_tuning(vague), "", "an uncertain offset is not written");
-	check_str(bpm_format_retune(vague, 1943), "",
+	check_str(bpm_format_retune(vague, 1943, 0), "",
 	          "no retune is suggested from an offset that is not trusted");
 	check_str(bpm_format_tuning_column(vague), "?", "but the window says so");
 
@@ -338,7 +353,7 @@ int main()
 	// offset itself is 67 cents from A=435, too far to offer, while the same
 	// grid read a semitone down is only 33 cents out and is the likeliest
 	// answer of the three.
-	check_str(bpm_format_retune(wrapped, 1943), "+1.92% to A=435",
+	check_str(bpm_format_retune(wrapped, 1943, 0), "+1.92% to A=435",
 	          "near the wrap the correction goes the other way");
 	check_str(bpm_format_retune_candidates(wrapped, 1943),
 	          "+1.92%@A=435 -2.70%@A=440 +3.09%@A=440", "all three wraps");
@@ -430,12 +445,16 @@ int main()
 		check(std::strchr(wartime.get_ptr(), '\r') == nullptr,
 		      "line ends are bare, so the Win32 side owns the CRLF");
 
-		// Past the changeover only one pitch is in play, and a lone figure
-		// needs no explaining.
+		// Past the changeover A=440 leads, with A=435 still behind it to 1952.
 		const pfc::string8 postwar = bpm_format_tuning_tooltip(t, 1952);
 		check_has(postwar, "+1.15%  to A=440", "1952 corrects towards A=440");
-		check(at(postwar, "to A=435") < 0, "and does not offer A=435 at all");
-		check(at(postwar, "More than one") < 0, "and does not explain a list of one");
+		check(at(postwar, "to A=440") < at(postwar, "to A=435"),
+		      "and ranks A=435 behind it");
+
+		// From 1953 A=435 is gone and A=442 is offered beside A=440.
+		const pfc::string8 modern = bpm_format_tuning_tooltip(t, 1953);
+		check(at(modern, "to A=435") < 0, "1953 does not offer A=435");
+		check_has(modern, "to A=442", "1953 offers A=442");
 
 		// The same offset with no year is not a retune suggestion; it is a
 		// measurement with nothing to measure it against.

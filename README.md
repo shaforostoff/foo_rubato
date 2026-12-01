@@ -157,7 +157,7 @@ is left on the preferences page is what a user would actually choose:
   BPM, and whether to write the `BpmAlgorithm` and `KeyAlgorithm` attributions
   at all. The last two are on by default.
 * **Tuning and key** - whether to measure the tuning offset and the key at
-  all, and which of `KEY`, `TUNING` and `RETUNE` to write. All four are on by
+  all, and which of `KEY`, `TUNING` and `RETUNECANDIDATES` to write. All four are on by
   default. Turning detection off greys the other three and saves about half
   the analysis, which on a library scan is a small fraction of the decode.
 * **Manual Analysis** - taps to average, and how long a pause resets the
@@ -391,7 +391,6 @@ fields rather than two because neither is certain enough to state as a fact:
     KEYCONFIDENCE      high
     MODEBALANCE        40% major, 7 switches
     TUNING             -19.8
-    RETUNE             +0.00% to A=435
     RETUNECANDIDATES   +0.00%@A=435 +1.15%@A=440
 
 `KEY` is the single best guess, so that a player or a DJ tool sees something
@@ -450,13 +449,20 @@ against 130 transfers whose speed TangoTunes set by hand the median error is
 about 2 cents, and which of A=435 and A=440 the transfer was made at comes
 back from the audio alone 98% of the time.
 
-`RETUNE` is the speed correction that would put the side back on pitch, and it
-needs the recording year, which no amount of signal processing supplies: the
-component reads `ORIGINALDATE` first and falls back to `DATE`. A measured
-offset is only known modulo a semitone, and through the 1939-1944 transition
-both reference pitches were in use, so `RETUNECANDIDATES` carries the
-alternatives when there is more than one. Nothing is suggested for a track
-with no year, or one recorded from 1976 on.
+`RETUNECANDIDATES` lists the speed corrections that would put the side back
+on pitch, best first, and it needs the recording year, which no amount of
+signal processing supplies: the component reads `ORIGINALDATE` first and falls
+back to `DATE`. A measured offset is only known modulo a semitone, and the year
+offers more than one reference pitch: A=435 up to 1952 (ahead of A=440 before
+1939, about level through 1939-1944, behind it after), and A=442 beside A=440
+from 1953. Nothing is suggested for a track with no year, or one recorded from
+1976 on.
+
+`RETUNE` is the one correction you choose, and is written only then. Right-click
+a row in the results window for that row's candidates, or a selection of rows
+for the reference pitches (each row then takes its own best candidate at that
+pitch); **No RETUNE** is the default. The choice shows in the window's Retune
+column. With no choice a `RETUNE` already on the file is left as it is.
 
 All of this is off one switch on the preferences page, and each of the three
 groups can be turned off separately. As with `BpmAlgorithm`, turning a field

@@ -154,7 +154,8 @@ int main()
 	expect(!retune.empty() && (retune[0] == '+' || retune[0] == '-')
 	       && retune.find("% to A=4") != std::string::npos, "retune for 1935");
 	const std::string candidates = format_retune_candidates(key, 1935);
-	expect(candidates.empty() || candidates.find("%@A=4") != std::string::npos,
+	expect(format_retune_candidates(key, 0), "", "no retune candidates without a year");
+	expect(candidates.find("%@A=4") != std::string::npos,
 	       "retune candidates for 1935");
 	std::printf("1935, -19.8 cents: RETUNE \"%s\", RETUNECANDIDATES \"%s\"\n",
 	            retune.c_str(), candidates.c_str());

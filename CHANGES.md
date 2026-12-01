@@ -6,6 +6,14 @@ Change Log
 
 ### Version 0.2.3
 
+* **RETUNE is your pick.** `RETUNECANDIDATES` carries every correction, a
+  lone one included, and the setting is named for it. `RETUNE` is written
+  only for a correction picked from the results window's right-click menu -
+  a row's candidates, or a reference pitch for several rows - and is shown
+  in its new Retune column; with no pick an existing `RETUNE` is left alone. A=435 is
+  now offered up to 1952 (behind A=440 from 1945), and A=442 from 1953. The
+  same in the DeaDBeeF plugin.
+
 * **KEYS: the keys a song is held in longest.** Each 12 s window now also
   picks the best of all 24 keys, and the two that win the most windows are
   written as `KEYS` (for example `Bm/D`), the second only when it holds at

@@ -235,7 +235,7 @@ Settings
 foo_rubato's preferences page has - BPM precision, the BPM field name,
 `INITIALBPM`, `FBPM`, the `BpmAlgorithm`/`KeyAlgorithm` attributions,
 whether to measure tuning and key at all and which of the key, `KEYCANDIDATES`,
-`KEYS`, `TUNING` and `RETUNE` to write, the diagnostic detail in the log, and with the windows, writing without
+`KEYS`, `TUNING` and `RETUNECANDIDATES` to write, the diagnostic detail in the log, and with the windows, writing without
 the results window and the two tapping settings - with the same defaults. In
 place of foo_rubato's question about overwriting tracks that already have a
 BPM, there is **Skip tracks that already have a BPM**, off by default.

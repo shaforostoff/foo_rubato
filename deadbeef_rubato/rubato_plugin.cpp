@@ -80,7 +80,6 @@ const char * const tag_key_pair         = "KEYS";
 const char * const tag_key_confidence   = "KEYCONFIDENCE";
 const char * const tag_mode_balance     = "MODEBALANCE";
 const char * const tag_tuning           = "TUNING";
-const char * const tag_retune           = "RETUNE";
 const char * const tag_retune_candidates = "RETUNECANDIDATES";
 
 // --- logging ---------------------------------------------------------------
@@ -120,7 +119,7 @@ const char settings_dialog_common[] =
 	"property \"Write KEYCANDIDATES (with the key)\" checkbox rubato.write_key_candidates 1;\n"
 	"property \"Write KEYS, the two keys held longest, as Cm/C (with the key)\" checkbox rubato.write_key_pair 1;\n"
 	"property \"Write TUNING\" checkbox rubato.write_tuning 1;\n"
-	"property \"Write RETUNE\" checkbox rubato.write_retune 1;\n"
+	"property \"Write RETUNECANDIDATES\" checkbox rubato.write_retune 1;\n"
 	"property \"Log the details of each analysis\" checkbox rubato.diagnostics 0;\n";
 
 // Only where there are windows for them to be about: a build without any
@@ -338,7 +337,8 @@ void apply_analysis(DB_playItem_t * track, const std::string & path, const track
 		deadbeef->pl_delete_meta(track, tag_tuning_algorithm);
 	}
 
-	set_or_remove(track, tag_retune, rubato::format_retune(a.key, r.year), s.write_retune);
+	// RETUNE is not written here: it is a correction the user picks by hand
+	// (foo_rubato's results window), and one on the file is left as it is.
 	set_or_remove(track, tag_retune_candidates,
 	              rubato::format_retune_candidates(a.key, r.year), s.write_retune);
 }
@@ -1059,7 +1059,7 @@ const char plugin_description[] =
 	"Written fields: BPM (TBPM in an mp3, tmpo in an m4a), INITIALBPM, FBPM, "
 	"BpmAlgorithm, the key in the container's initial-key slot and "
 	"KeyAlgorithm, KEYCANDIDATES, KEYS, KEYCONFIDENCE, MODEBALANCE, TUNING and "
-	"TuningAlgorithm, RETUNE and RETUNECANDIDATES, and GENRE where it was "
+	"TuningAlgorithm, RETUNECANDIDATES, and GENRE where it was "
 	"empty and the rhythm is at least 98% certain.";
 
 const char plugin_copyright[] =

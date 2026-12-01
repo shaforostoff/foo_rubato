@@ -238,9 +238,12 @@ double key_a435_offset();
 //! Negative slows the playback down.
 double retune_percent(double cents);
 
-enum retune_target { retune_a440 = 0, retune_a435 };
+//! A=442 expressed against A=440, in cents. +7.85.
+double key_a442_offset();
 
-//! "A=440" or "A=435". Never null.
+enum retune_target { retune_a440 = 0, retune_a435, retune_a442, retune_target_count };
+
+//! "A=440", "A=435" or "A=442". Never null.
 const char * retune_target_name(int target);
 
 //! One way of putting a transfer back on pitch.
@@ -251,12 +254,18 @@ struct retune_option
 	int target = retune_a440;
 };
 
-//! Share of recordings still cut at A=435 in `year`; -1 where no suggestion
-//! should be made at all, which is an unknown year or 1976 onwards.
+//! Weight the era gives `target` in `year`: 0 where it is not offered at all,
+//! -1 where no suggestion should be made, which is an unknown year or 1976
+//! onwards. The weights of one year add up to 1.
 //!
-//! Measured from TangoTunes' hand-set transfer pitches. Two orquestas three
-//! years apart in switching, so the transition window 1939-1944 is wide and
-//! its values are shrunk toward even odds.
+//! A=435 is offered up to 1952 and A=442 from 1953. The A=435 weights to 1944
+//! are measured from TangoTunes' hand-set transfer pitches - two orquestas
+//! three years apart in switching, so the transition window 1939-1944 is wide
+//! and its values are shrunk toward even odds. The 1945-1952 tail and A=442
+//! are offered because both were in use, not measured, and weighted low.
+double key_era_prior(int year, int target);
+
+//! `key_era_prior(year, retune_a435)`.
 double key_era_p435(int year);
 
 //! Ranked speed corrections for a measured offset, best first.
@@ -265,8 +274,8 @@ double key_era_p435(int year);
 //! year or one from 1976 on, when there is nothing useful to say.
 //!
 //! There is more than one answer because the measurement is modulo 100 cents
-//! and because, in the transition years, both reference pitches were in use -
-//! so the year chooses the target and the candidates carry the rest.
+//! and because the era offers more than one reference pitch - so the year
+//! orders the targets and the candidates carry the rest.
 int suggest_retune(double tuning_cents, int year, retune_option * out, int max_out);
 
 //! Optional host hook. Analysis stops early and returns `ok == false` when

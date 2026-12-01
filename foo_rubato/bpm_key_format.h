@@ -154,26 +154,71 @@ inline pfc::string8 bpm_format_mode_balance(const bpmcore::key_analysis & key)
 	return out;
 }
 
-//! "-1.72% to A=440", or blank where no suggestion should be made - which is
-//! an unknown year, or one from 1976 on, when everything was cut at A=440 and
-//! a transfer that is off is off for reasons this cannot see.
-inline pfc::string8 bpm_format_retune(const bpmcore::key_analysis & key, int year)
+//! The candidates RETUNECANDIDATES lists, best first, and how many: none for
+//! an offset that is not trusted, an unknown year, or one from 1976 on.
+inline int bpm_retune_options(const bpmcore::key_analysis & key, int year,
+                              bpmcore::retune_option (&opt)[bpmcore::key_candidate_count])
+{
+	if (!key.ok || !key.tuning_ok) return 0;
+	return bpmcore::suggest_retune(key.tuning_cents, year, opt, bpmcore::key_candidate_count);
+}
+
+//! One candidate as RETUNE carries it and the results window's menu offers
+//! it: "-1.72% to A=440".
+inline pfc::string8 bpm_format_retune_option(const bpmcore::retune_option & opt)
 {
 	pfc::string8 out;
+	out << bpm_format_signed(opt.percent, 2) << "% to " << bpmcore::retune_target_name(opt.target);
+	return out;
+}
+
+//! RETUNE for the candidate the user picked in the results window, `pick`
+//! being its place in RETUNECANDIDATES. Blank for no pick, which is the
+//! default, or for a pick the track has no candidate at.
+inline pfc::string8 bpm_format_retune(const bpmcore::key_analysis & key, int year, int pick)
+{
 	bpmcore::retune_option opt[bpmcore::key_candidate_count];
-	if (!key.ok || !key.tuning_ok) return out;
-	if (bpmcore::suggest_retune(key.tuning_cents, year, opt,
-	                            bpmcore::key_candidate_count) < 1) return out;
-	out << bpm_format_signed(opt[0].percent, 2) << "% to "
-	    << bpmcore::retune_target_name(opt[0].target);
+	const int n = bpm_retune_options(key, year, opt);
+	if (pick < 0 || pick >= n) return pfc::string8();
+	return bpm_format_retune_option(opt[pick]);
+}
+
+//! The pick that retunes this track to `target`: the best-ranked candidate
+//! at that reference pitch, or -1 where the year does not offer it. This is
+//! what choosing a pitch for several rows at once means for each of them.
+inline int bpm_retune_pick_for_target(const bpmcore::key_analysis & key, int year, int target)
+{
+	bpmcore::retune_option opt[bpmcore::key_candidate_count];
+	const int n = bpm_retune_options(key, year, opt);
+	for (int i = 0; i < n; i++)
+		if (opt[i].target == target) return i;
+	return -1;
+}
+
+//! The reference pitch a pick retunes to, or -1 for no pick.
+inline int bpm_retune_pick_target(const bpmcore::key_analysis & key, int year, int pick)
+{
+	bpmcore::retune_option opt[bpmcore::key_candidate_count];
+	const int n = bpm_retune_options(key, year, opt);
+	return (pick >= 0 && pick < n) ? opt[pick].target : -1;
+}
+
+//! The results window's Retune column: the pick, compact, or blank.
+inline pfc::string8 bpm_format_retune_column(const bpmcore::key_analysis & key, int year, int pick)
+{
+	bpmcore::retune_option opt[bpmcore::key_candidate_count];
+	const int n = bpm_retune_options(key, year, opt);
+	pfc::string8 out;
+	if (pick < 0 || pick >= n) return out;
+	out << bpm_format_signed(opt[pick].percent, 2) << "%@" << bpmcore::retune_target_name(opt[pick].target);
 	return out;
 }
 
 //! Every candidate - "-1.72%@A=440 -2.83%@A=435 +2.94%@A=435".
 //!
 //! There is more than one because the offset is only known modulo a semitone,
-//! and because in the transition years both reference pitches were in use.
-//! Blank when there is only the one, which would just repeat RETUNE.
+//! and because the era offers more than one reference pitch. A single
+//! candidate is written on its own: this is the only retune field.
 inline pfc::string8 bpm_format_retune_candidates(const bpmcore::key_analysis & key, int year)
 {
 	pfc::string8 out;
@@ -181,7 +226,6 @@ inline pfc::string8 bpm_format_retune_candidates(const bpmcore::key_analysis & k
 	if (!key.ok || !key.tuning_ok) return out;
 	const int n = bpmcore::suggest_retune(key.tuning_cents, year, opt,
 	                                      bpmcore::key_candidate_count);
-	if (n < 2) return out;
 	for (int i = 0; i < n; i++)
 	{
 		if (i != 0) out << " ";
@@ -277,7 +321,7 @@ inline pfc::string8 bpm_format_tuning_tooltip(const bpmcore::key_analysis & key,
 		if (wrapped) out << ": the offset cannot tell a semitone apart";
 		if (wrapped && both_pitches) out << ", and ";
 		else if (both_pitches) out << ": ";
-		if (both_pitches) out << "both reference pitches are in range for " << year;
+		if (both_pitches) out << "more than one reference pitch is in range for " << year;
 		out << ". They are in the order that year makes likely.";
 	}
 	return out;

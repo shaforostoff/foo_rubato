@@ -89,6 +89,9 @@ LRESULT bpm_result_dialog::OnInitDialog(CWindow wndFocus, LPARAM lInitParam)
 			listview_helper::insert_column(result_list, col++, "Key", 70);
 			m_col_tuning = static_cast<int>(col);
 			listview_helper::insert_column(result_list, col++, "Tuning", 60);
+			// Blank until a RETUNE is picked from the row's right-click menu.
+			m_col_retune = static_cast<int>(col);
+			listview_helper::insert_column(result_list, col++, "Retune", 60);
 		}
 		// TODO: Allow selection of an alternate BPM
 	//	 listview_helper::insert_column(result_list, col++, "BPM (Alt)", 50);
@@ -371,6 +374,138 @@ LRESULT bpm_result_dialog::OnTipDispInfo(LPNMHDR pnmh)
 	return 0;
 }
 
+std::vector<int> bpm_result_dialog::TargetRows()
+{
+	CWindow result_list = GetDlgItem(ID_BPM_RESULT_LIST);
+	std::vector<int> rows;
+	int selected_index = -1;
+	while ((selected_index = ListView_GetNextItem(result_list, selected_index, LVNI_SELECTED)) != -1)
+		rows.push_back(selected_index);
+	if (rows.empty() && ListView_GetItemCount(result_list) == 1)
+		rows.push_back(0);
+	return rows;
+}
+
+void bpm_result_dialog::ShowRetune(int row)
+{
+	if (m_col_retune < 0 || row < 0 || static_cast<std::size_t>(row) >= m_results.size()) return;
+	const bpm_track_result & r = m_results[row];
+	listview_helper::set_item_text(GetDlgItem(ID_BPM_RESULT_LIST), row, m_col_retune,
+	                               bpm_format_retune_column(r.key, r.year, r.retune_pick));
+}
+
+//! The RETUNE to write, picked by hand: none, which is the default, or one.
+//!
+//! On one row the menu is that row's RETUNECANDIDATES, each a correction in
+//! full. Several rows have a list each, and the percentages differ, so there
+//! the choice is the reference pitch: each row takes its own best-ranked
+//! candidate at it, and a row whose year does not offer it keeps what it had.
+//! Either way it is a radio choice, the bullet on what the rows hold now - on
+//! several rows only where they all agree.
+void bpm_result_dialog::OnContextMenu(CWindow wnd, CPoint point)
+{
+	CListViewCtrl result_list = GetDlgItem(ID_BPM_RESULT_LIST);
+	if (wnd != result_list || m_col_retune < 0) return;
+
+	std::vector<int> rows = TargetRows();
+	rows.erase(std::remove_if(rows.begin(), rows.end(), [&](int row)
+	           { return row < 0 || static_cast<std::size_t>(row) >= m_results.size(); }),
+	           rows.end());
+	if (rows.empty()) return;
+
+	// Shift+F10 and the menu key send (-1, -1): open under the first row then.
+	if (point.x == -1 && point.y == -1)
+	{
+		CRect item;
+		result_list.GetItemRect(rows.front(), &item, LVIR_LABEL);
+		point = CPoint(item.left, item.bottom);
+		result_list.ClientToScreen(&point);
+	}
+
+	enum { cmd_none = 1, cmd_option = 100, cmd_target = 200 };
+	CMenu menu;
+	menu.CreatePopupMenu();
+	UINT checked = 0;
+	menu.AppendMenu(MF_STRING, cmd_none, _T("No RETUNE"));
+
+	if (rows.size() == 1)
+	{
+		const bpm_track_result & r = m_results[rows.front()];
+		bpmcore::retune_option opt[bpmcore::key_candidate_count];
+		const int n = bpm_retune_options(r.key, r.year, opt);
+		menu.AppendMenu(MF_SEPARATOR);
+		for (int i = 0; i < n; i++)
+		{
+			const pfc::string8 label = pfc::string8("RETUNE ") + bpm_format_retune_option(opt[i]);
+			menu.AppendMenu(MF_STRING, cmd_option + i,
+			                pfc::stringcvt::string_wide_from_utf8(label).get_ptr());
+		}
+		if (n == 0)
+			menu.AppendMenu(MF_STRING | MF_GRAYED, UINT_PTR(0),
+			                r.year <= 0 ? _T("Nothing to suggest without a recording year")
+			                            : _T("Nothing to suggest for this track"));
+		checked = (r.retune_pick >= 0 && r.retune_pick < n) ? cmd_option + r.retune_pick : cmd_none;
+	}
+	else
+	{
+		// Every pitch any of the rows is offered, in the enum's order.
+		bool offered[bpmcore::retune_target_count] = {};
+		int common = -2;   // -2 before the first row, -1 once the rows disagree
+		bool agree = true;
+		for (int row : rows)
+		{
+			const bpm_track_result & r = m_results[row];
+			for (int t = 0; t < bpmcore::retune_target_count; t++)
+				if (bpm_retune_pick_for_target(r.key, r.year, t) >= 0) offered[t] = true;
+			const int target = bpm_retune_pick_target(r.key, r.year, r.retune_pick);
+			if (common == -2) common = target;
+			else if (common != target) agree = false;
+		}
+		menu.AppendMenu(MF_SEPARATOR);
+		bool any = false;
+		for (int t = 0; t < bpmcore::retune_target_count; t++)
+		{
+			if (!offered[t]) continue;
+			any = true;
+			const pfc::string8 label = pfc::string8("RETUNE to ") + bpmcore::retune_target_name(t);
+			menu.AppendMenu(MF_STRING, cmd_target + t,
+			                pfc::stringcvt::string_wide_from_utf8(label).get_ptr());
+		}
+		if (!any)
+			menu.AppendMenu(MF_STRING | MF_GRAYED, UINT_PTR(0), _T("Nothing to suggest for these tracks"));
+		if (agree) checked = common < 0 ? UINT(cmd_none) : UINT(cmd_target + common);
+	}
+
+	// A radio bullet rather than a tick, which is what says "one of these".
+	if (checked != 0)
+	{
+		MENUITEMINFO info = {};
+		info.cbSize = sizeof(info);
+		info.fMask = MIIM_FTYPE | MIIM_STATE;
+		info.fType = MFT_STRING | MFT_RADIOCHECK;
+		info.fState = MFS_CHECKED;
+		menu.SetMenuItemInfo(checked, FALSE, &info);
+	}
+
+	const int cmd = menu.TrackPopupMenu(TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_NONOTIFY,
+	                                    point.x, point.y, m_hWnd);
+	if (cmd == 0) return;
+
+	for (int row : rows)
+	{
+		bpm_track_result & r = m_results[row];
+		if (cmd == cmd_none) r.retune_pick = -1;
+		else if (cmd >= cmd_target)
+		{
+			const int pick = bpm_retune_pick_for_target(r.key, r.year, cmd - cmd_target);
+			if (pick >= 0) r.retune_pick = pick;
+		}
+		else r.retune_pick = cmd - cmd_option;
+		ShowRetune(row);
+	}
+	SizeColumnsToContents();
+}
+
 void bpm_result_dialog::EnableScaleBPMButtons()
 {
 	CListViewCtrl listView(GetDlgItem(ID_BPM_RESULT_LIST));
@@ -387,15 +522,7 @@ void bpm_result_dialog::ScaleSelectionBPM(double p_factor)
 {
 	CWindow result_list = GetDlgItem(ID_BPM_RESULT_LIST);
 
-	// The selected rows, or the only row when there is just one.
-	std::vector<int> rows;
-	int selected_index = -1;
-	while ((selected_index = ListView_GetNextItem(result_list, selected_index, LVIS_SELECTED)) != -1)
-		rows.push_back(selected_index);
-	if (rows.empty() && ListView_GetItemCount(result_list) == 1)
-		rows.push_back(0);
-
-	for (int listview_index : rows)
+	for (int listview_index : TargetRows())
 	{
 		if (static_cast<std::size_t>(listview_index) >= m_results.size()) continue;
 		bpm_track_result & r = m_results[listview_index];

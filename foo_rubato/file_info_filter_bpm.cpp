@@ -194,8 +194,15 @@ bool file_info_filter_bpm::apply_filter(metadb_handle_ptr p_track, t_filestats p
 		p_info.meta_remove_field(BPM_TUNING_ALGORITHM_TAG);
 	}
 
-	set_or_remove(p_info, BPM_RETUNE_TAG,
-	              bpm_format_retune(r.key, r.year), m_write_retune);
+	// RETUNE is the one correction the user picked from the list in the
+	// results window, and is written only then - whatever the switch for the
+	// list says, the pick being a request of its own. With no pick a RETUNE
+	// already on the file is left as it is: it may be an earlier pick, and a
+	// rescan is no reason to undo one.
+	const pfc::string8 retune = bpm_format_retune(r.key, r.year, r.retune_pick);
+	if (!retune.is_empty()) p_info.meta_set(BPM_RETUNE_TAG, retune);
+
+	// The speed corrections, every one the era offers, best first.
 	set_or_remove(p_info, BPM_RETUNE_CANDIDATES_TAG,
 	              bpm_format_retune_candidates(r.key, r.year), m_write_retune);
 

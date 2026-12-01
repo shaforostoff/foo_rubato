@@ -24,6 +24,7 @@ public:
 		COMMAND_HANDLER_EX(ID_HALVE_BPM_BUTTON, BN_CLICKED, OnHalveBPMClicked)
 		NOTIFY_HANDLER_EX(ID_BPM_RESULT_LIST, LVN_ITEMCHANGED, OnItemChanged)
 		NOTIFY_CODE_HANDLER_EX(TTN_GETDISPINFO, OnTipDispInfo)
+		MSG_WM_CONTEXTMENU(OnContextMenu)
 		MSG_WM_CLOSE(OnClose);
 	END_MSG_MAP()
 
@@ -42,6 +43,12 @@ private:
 	LRESULT OnItemChanged(LPNMHDR pnmh);
 	//! Hands the tooltip the text for the row the pointer is on.
 	LRESULT OnTipDispInfo(LPNMHDR pnmh);
+
+	//! The rows' RETUNE: none, or one of the candidates. See the .cpp.
+	void OnContextMenu(CWindow wnd, CPoint point);
+	//! The selected rows, or the only row when there is just one.
+	std::vector<int> TargetRows();
+	void ShowRetune(int row);
 
 	void OnClose();
 	// Override the parent method for when the dialog is destroyed so we can delete its memory
@@ -76,6 +83,7 @@ private:
 	//! key detection is switched off in the preferences.
 	int m_col_key = -1;
 	int m_col_tuning = -1;
+	int m_col_retune = -1;   //!< the RETUNE picked from the row's menu
 
 	CToolTipCtrl m_tips;
 	//! The row m_tip_text was built for, -1 for none. The text is a member

@@ -112,7 +112,7 @@ namespace
 	                                 action:@selector(onWriteKeyPairChanged:)];
 	_writeTuning = [self checkboxWithTitle:@"Write the offset from A=440, in cents, as TUNING"
 	                                action:@selector(onWriteTuningChanged:)];
-	_writeRetune = [self checkboxWithTitle:@"Write the speed correction the year suggests, as RETUNE"
+	_writeRetune = [self checkboxWithTitle:@"Write the speed corrections the year suggests, as RETUNECANDIDATES"
 	                                action:@selector(onWriteRetuneChanged:)];
 
 	_tapsToAverage  = [self fieldWithWidth:60];

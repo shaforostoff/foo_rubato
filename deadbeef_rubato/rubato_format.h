@@ -222,8 +222,8 @@ inline std::string format_retune(const bpmcore::key_analysis & key, int year)
 	return out;
 }
 
-//! "-1.72%@A=440 -2.83%@A=435 +2.94%@A=435", or blank when there is only the
-//! one, which would repeat RETUNE.
+//! "-1.72%@A=440 -2.83%@A=435 +2.94%@A=435", a lone candidate included, or
+//! blank for an unknown year or one from 1976 on.
 inline std::string format_retune_candidates(const bpmcore::key_analysis & key, int year)
 {
 	std::string out;
@@ -231,7 +231,6 @@ inline std::string format_retune_candidates(const bpmcore::key_analysis & key, i
 	if (!key.ok || !key.tuning_ok) return out;
 	const int n = bpmcore::suggest_retune(key.tuning_cents, year, opt,
 	                                      bpmcore::key_candidate_count);
-	if (n < 2) return out;
 	for (int i = 0; i < n; i++)
 	{
 		if (i != 0) out += ' ';
@@ -330,7 +329,7 @@ inline std::string format_tuning_tooltip(const bpmcore::key_analysis & key, int 
 		if (wrapped) out += ": the offset cannot tell a semitone apart";
 		if (wrapped && both_pitches) out += ", and ";
 		else if (both_pitches) out += ": ";
-		if (both_pitches) out += "both reference pitches are in range for " + std::to_string(year);
+		if (both_pitches) out += "more than one reference pitch is in range for " + std::to_string(year);
 		out += ". They are in the order that year makes likely.";
 	}
 	return out;

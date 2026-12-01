@@ -93,6 +93,11 @@ namespace
 	NSString * const col_rhythm  = @"rhythm";
 	NSString * const col_key     = @"key";
 	NSString * const col_tuning  = @"tuning";
+	NSString * const col_retune  = @"retune";
+
+	//! Tags on the RETUNE menu's items: none, a candidate on one row, a
+	//! reference pitch on several.
+	enum { retune_cmd_none = 1, retune_cmd_option = 100, retune_cmd_target = 200 };
 
 	//! Was anything measured? With key detection switched off in the
 	//! preferences there is nothing to put in those two columns, and two
@@ -109,7 +114,8 @@ namespace
 
 
 @interface fooRubatoResultsWindow : NSWindowController
-                                   <NSTableViewDataSource, NSTableViewDelegate, NSWindowDelegate>
+                                   <NSTableViewDataSource, NSTableViewDelegate, NSWindowDelegate,
+                                    NSMenuDelegate>
 - (instancetype)initWithModel:(std::shared_ptr<results_model>)model;
 @end
 
@@ -199,6 +205,13 @@ static NSMutableArray<fooRubatoResultsWindow *> * g_openWindows = nil;
 	{
 		[self addColumn:col_key title:@"Key" width:90];
 		[self addColumn:col_tuning title:@"Tuning" width:80];
+		// Blank until a RETUNE is picked from the row's right-click menu.
+		[self addColumn:col_retune title:@"Retune" width:80];
+
+		// Built each time it opens, from the rows it is for.
+		NSMenu * menu = [[NSMenu alloc] initWithTitle:@""];
+		menu.delegate = self;
+		_table.menu = menu;
 	}
 
 	NSScrollView * scroll = [[NSScrollView alloc] initWithFrame:NSZeroRect];
@@ -339,6 +352,8 @@ static NSMutableArray<fooRubatoResultsWindow *> * g_openWindows = nil;
 		return fooRubatoStr(bpm_format_key_column(r.key));
 	if ([identifier isEqualToString:col_tuning])
 		return fooRubatoStr(bpm_format_tuning_column(r.key));
+	if ([identifier isEqualToString:col_retune])
+		return fooRubatoStr(bpm_format_retune_column(r.key, r.year, r.retune_pick));
 
 	return @"";
 }
@@ -408,6 +423,130 @@ static NSMutableArray<fooRubatoResultsWindow *> * g_openWindows = nil;
 	if (_table.numberOfSelectedRows == 0 && _table.numberOfRows == 1)
 		return [NSIndexSet indexSetWithIndex:0];
 	return _table.selectedRowIndexes;
+}
+
+// --- the RETUNE menu -------------------------------------------------------
+//
+// The same choice as the Windows dialog's: none, the default, or one. On one
+// row it is that row's RETUNECANDIDATES in full; on several the reference
+// pitch, each row taking its own best-ranked candidate at it and a row whose
+// year does not offer it keeping what it had. The check sits on what the rows
+// hold now - on several only where they all agree.
+
+//! The rows the menu is for: the clicked row, with the rest of the selection
+//! when it is part of one.
+- (NSIndexSet *)menuRows
+{
+	const NSInteger clicked = _table.clickedRow;
+	if (clicked >= 0 && ![_table.selectedRowIndexes containsIndex:(NSUInteger) clicked])
+		return [NSIndexSet indexSetWithIndex:(NSUInteger) clicked];
+	return [self rowsToScale];
+}
+
+- (NSMenuItem *)retuneItem:(NSString *)title tag:(NSInteger)tag on:(BOOL)on
+{
+	NSMenuItem * item = [[NSMenuItem alloc] initWithTitle:title
+	                                               action:@selector(onRetune:)
+	                                        keyEquivalent:@""];
+	item.target = self;
+	item.tag = tag;
+	item.state = on ? NSControlStateValueOn : NSControlStateValueOff;
+	return item;
+}
+
+- (void)menuNeedsUpdate:(NSMenu *)menu
+{
+	[menu removeAllItems];
+	const results_model & model = *_model;
+
+	__block std::vector<std::size_t> rows;
+	[[self menuRows] enumerateIndexesUsingBlock:^(NSUInteger row, BOOL * stop) {
+		if (row < model.results.size()) rows.push_back(row);
+	}];
+	if (rows.empty()) return;
+
+	if (rows.size() == 1)
+	{
+		const bpm_track_result & r = model.results[rows.front()];
+		bpmcore::retune_option opt[bpmcore::key_candidate_count];
+		const int n = bpm_retune_options(r.key, r.year, opt);
+		const bool picked = r.retune_pick >= 0 && r.retune_pick < n;
+		[menu addItem:[self retuneItem:@"No RETUNE" tag:retune_cmd_none on:!picked]];
+		[menu addItem:NSMenuItem.separatorItem];
+		for (int i = 0; i < n; i++)
+		{
+			const pfc::string8 label = pfc::string8("RETUNE ") + bpm_format_retune_option(opt[i]);
+			[menu addItem:[self retuneItem:fooRubatoStr(label.get_ptr())
+			                           tag:retune_cmd_option + i
+			                            on:picked && r.retune_pick == i]];
+		}
+		if (n == 0)
+		{
+			NSMenuItem * none = [[NSMenuItem alloc]
+				initWithTitle:r.year <= 0 ? @"Nothing to suggest without a recording year"
+				                          : @"Nothing to suggest for this track"
+				       action:nil keyEquivalent:@""];
+			none.enabled = NO;
+			[menu addItem:none];
+		}
+		return;
+	}
+
+	bool offered[bpmcore::retune_target_count] = {};
+	int common = -2;
+	bool agree = true;
+	for (std::size_t row : rows)
+	{
+		const bpm_track_result & r = model.results[row];
+		for (int t = 0; t < bpmcore::retune_target_count; t++)
+			if (bpm_retune_pick_for_target(r.key, r.year, t) >= 0) offered[t] = true;
+		const int target = bpm_retune_pick_target(r.key, r.year, r.retune_pick);
+		if (common == -2) common = target;
+		else if (common != target) agree = false;
+	}
+	[menu addItem:[self retuneItem:@"No RETUNE" tag:retune_cmd_none on:agree && common < 0]];
+	[menu addItem:NSMenuItem.separatorItem];
+	bool any = false;
+	for (int t = 0; t < bpmcore::retune_target_count; t++)
+	{
+		if (!offered[t]) continue;
+		any = true;
+		const pfc::string8 label = pfc::string8("RETUNE to ") + bpmcore::retune_target_name(t);
+		[menu addItem:[self retuneItem:fooRubatoStr(label.get_ptr())
+		                           tag:retune_cmd_target + t
+		                            on:agree && common == t]];
+	}
+	if (!any)
+	{
+		NSMenuItem * none = [[NSMenuItem alloc] initWithTitle:@"Nothing to suggest for these tracks"
+		                                               action:nil keyEquivalent:@""];
+		none.enabled = NO;
+		[menu addItem:none];
+	}
+}
+
+- (IBAction)onRetune:(NSMenuItem *)sender
+{
+	results_model & model = *_model;
+	const NSInteger cmd = sender.tag;
+	NSIndexSet * rows = [self menuRows];
+
+	[rows enumerateIndexesUsingBlock:^(NSUInteger row, BOOL * stop) {
+		if (row >= model.results.size()) return;
+		bpm_track_result & r = model.results[row];
+		if (cmd == retune_cmd_none) r.retune_pick = -1;
+		else if (cmd >= retune_cmd_target)
+		{
+			const int pick = bpm_retune_pick_for_target(r.key, r.year, (int) (cmd - retune_cmd_target));
+			if (pick >= 0) r.retune_pick = pick;
+		}
+		else r.retune_pick = (int) (cmd - retune_cmd_option);
+	}];
+
+	[_table reloadDataForRowIndexes:rows
+	                  columnIndexes:[NSIndexSet indexSetWithIndexesInRange:
+	                                     NSMakeRange(0, _table.numberOfColumns)]];
+	[self sizeColumnsToContents];
 }
 
 // --- the buttons -----------------------------------------------------------

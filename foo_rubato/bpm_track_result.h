@@ -40,6 +40,12 @@ struct bpm_track_result
 	//! suggestion to make: the measured offset is the same either way, and
 	//! only the year says whether it means A=435 or a slow transfer.
 	int year = 0;
+
+	//! The RETUNE the user picked in the results window, as a place in this
+	//! track's RETUNECANDIDATES; -1, the default, writes no RETUNE at all.
+	//! Nothing picks it automatically: which pitch a side was cut at is the
+	//! listener's call, and the year alone rarely settles it.
+	int retune_pick = -1;
 };
 
 //! The year in a date tag, or 0. Accepts "1941", "1941-03-12", "12/03/1941".

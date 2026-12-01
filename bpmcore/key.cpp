@@ -177,6 +177,7 @@ const double key_profile_minor[12] =
 // A=435 against A=440, in cents. Not a constant expression while this target
 // still offers to build as C++11, so it is computed once at load.
 const double key_a435_cents = -1200.0 * std::log(440.0 / 435.0) / std::log(2.0);
+const double key_a442_cents = 1200.0 * std::log(442.0 / 440.0) / std::log(2.0);
 
 // The background window as a fraction of the centre frequency. A span of
 // +/-s semitones reaches further above a bin than below it, so the symmetric
@@ -699,7 +700,12 @@ const char * key_confidence_name(int confidence)
 
 const char * retune_target_name(int target)
 {
-	return target == retune_a435 ? "A=435" : "A=440";
+	switch (target)
+	{
+	case retune_a435: return "A=435";
+	case retune_a442: return "A=442";
+	default:          return "A=440";
+	}
 }
 
 double retune_percent(double cents)
@@ -708,6 +714,7 @@ double retune_percent(double cents)
 }
 
 double key_a435_offset() { return key_a435_cents; }
+double key_a442_offset() { return key_a442_cents; }
 
 // Share of recordings still cut at A=435, by year, from TangoTunes' own
 // hand-set transfer pitches: Biagi 1927-1948 and Troilo 1938-1945, 281 dated
@@ -716,30 +723,48 @@ double key_a435_offset() { return key_a435_cents; }
 // cutover year works and why the transition window has to be a generous one.
 // Values inside it are shrunk toward even odds, this being two orquestas and
 // not a survey.
-double key_era_p435(int year)
+//
+// A=435 stays on offer to 1952, and A=442 comes in from 1953. Neither tail is
+// measured - TangoTunes' discographies stop before them - so both carry a low
+// weight: enough to be offered and to win when the offset sits on them, never
+// enough to put them ahead of A=440 for an offset that is between.
+double key_era_prior(int year, int target)
 {
 	if (year <= 0 || year >= 1976) return -1.0;     // no suggestion at all
-	if (year < 1939) return 0.75;                   // measured 100%, shrunk
-	switch (year)
+
+	double p435 = 0.0, p442 = 0.0;
+	if (year < 1939) p435 = 0.75;                   // measured 100%, shrunk
+	else switch (year)
 	{
-	case 1939: return 0.70;
-	case 1940: return 0.65;
-	case 1941: return 0.50;   // measured 43%
-	case 1942: return 0.45;   // measured 33%
-	case 1943: return 0.42;   // measured 29%
-	case 1944: return 0.25;   // measured 0%, shrunk
-	default:   return 0.0;    // 1945-1975: A=440 alone
+	case 1939: p435 = 0.70; break;
+	case 1940: p435 = 0.65; break;
+	case 1941: p435 = 0.50; break;   // measured 43%
+	case 1942: p435 = 0.45; break;   // measured 33%
+	case 1943: p435 = 0.42; break;   // measured 29%
+	case 1944: p435 = 0.25; break;   // measured 0%, shrunk
+	default:
+		if (year <= 1952) p435 = 0.10;               // 1945-1952: offered, not measured
+		else p442 = 0.20;                            // 1953-1975: offered, not measured
+		break;
+	}
+
+	switch (target)
+	{
+	case retune_a435: return p435;
+	case retune_a442: return p442;
+	default:          return 1.0 - p435 - p442;
 	}
 }
+
+double key_era_p435(int year) { return key_era_prior(year, retune_a435); }
 
 int suggest_retune(double tuning_cents, int year, retune_option * out, int max_out)
 {
 	if (out == nullptr || max_out <= 0) return 0;
-	const double p435 = key_era_p435(year);
-	if (p435 < 0) return 0;
+	if (key_era_prior(year, retune_a440) < 0) return 0;
 
 	struct scored { double rank; retune_option opt; };
-	scored all[6];
+	scored all[3 * retune_target_count];
 	int n = 0;
 
 	// The offset is known only modulo 100 cents, so each era target is worth
@@ -747,14 +772,14 @@ int suggest_retune(double tuning_cents, int year, retune_option * out, int max_o
 	const double wraps[3] = { 0.0, -100.0, +100.0 };
 	for (int w = 0; w < 3; w++)
 	{
-		for (int t = 0; t < 2; t++)
+		for (int t = 0; t < retune_target_count; t++)
 		{
-			// A=435 is only offered where the era gives it any weight at all,
-			// so a 1950 side is never told to slow down 0.9% for no reason.
-			const bool a435 = t == 0;
-			if (a435 && p435 <= 0.0) continue;
-			const double target = a435 ? key_a435_cents : 0.0;
-			const double prior = a435 ? p435 : 1.0 - p435;
+			// A target is only offered where the era gives it any weight at
+			// all, so a 1960 side is never told to slow down 0.9% toward A=435.
+			const double prior = key_era_prior(year, t);
+			if (prior <= 0.0) continue;
+			const double target = t == retune_a435 ? key_a435_cents
+			                    : t == retune_a442 ? key_a442_cents : 0.0;
 			const double err = tuning_cents + wraps[w] - target;
 			if (std::fabs(err) > key_retune_max_cents) continue;
 			// Nearest correction first, with the era prior worth up to 45
@@ -764,7 +789,7 @@ int suggest_retune(double tuning_cents, int year, retune_option * out, int max_o
 			all[n].rank = std::fabs(err) / 100.0 - 0.45 * prior;
 			all[n].opt.cents = err;
 			all[n].opt.percent = retune_percent(err);
-			all[n].opt.target = a435 ? retune_a435 : retune_a440;
+			all[n].opt.target = t;
 			n++;
 		}
 	}

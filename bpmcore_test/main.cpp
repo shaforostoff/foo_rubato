@@ -1250,8 +1250,36 @@ namespace
 		check(n >= 2 && opt[0].target == bpmcore::retune_a440,
 		      "1942 at pitch should read as A=440 first, with A=435 behind it");
 		check(bpmcore::key_era_p435(1938) > 0.5 && bpmcore::key_era_p435(1944) < 0.5
-		      && bpmcore::key_era_p435(1950) == 0.0,
+		      && bpmcore::key_era_p435(1950) < bpmcore::key_era_p435(1944),
 		      "the era prior does not fall across the transition");
+
+		// A=435 is offered up to 1952 and no later; A=442 from 1953 and no
+		// earlier.
+		auto offers = [&](int year, double cents, int target)
+		{
+			bpmcore::retune_option o[3];
+			const int k = bpmcore::suggest_retune(cents, year, o, 3);
+			for (int i = 0; i < k; i++) if (o[i].target == target) return true;
+			return false;
+		};
+		check(offers(1952, -19.8, bpmcore::retune_a435), "1952 still offers A=435");
+		check(!offers(1953, -19.8, bpmcore::retune_a435), "1953 does not offer A=435");
+		// Past 1944 A=435 is behind A=440 even for a side sitting on it.
+		n = bpmcore::suggest_retune(-19.8, 1948, opt, 3);
+		check(n >= 2 && opt[0].target == bpmcore::retune_a440
+		      && opt[1].target == bpmcore::retune_a435,
+		      "after 1944 A=435 ranks below A=440");
+		check(!offers(1952, 7.85, bpmcore::retune_a442), "1952 does not offer A=442");
+		check(offers(1953, 7.85, bpmcore::retune_a442), "1953 offers A=442");
+		check(std::fabs(bpmcore::key_a442_offset() - 7.85) < 0.01, "A=442 is not +7.85c");
+		check(std::strcmp(bpmcore::retune_target_name(bpmcore::retune_a442), "A=442") == 0,
+		      "A=442 is named");
+		// A=442 is an alternative, not the era's answer: even a 1960 side
+		// sitting on it reads as A=440 first, with "leave it" behind.
+		n = bpmcore::suggest_retune(7.85, 1960, opt, 3);
+		check(n >= 2 && opt[0].target == bpmcore::retune_a440
+		      && opt[1].target == bpmcore::retune_a442 && std::fabs(opt[1].cents) < 1.0,
+		      "a 1960 side at A=442 offers A=442 behind A=440");
 
 		std::printf("key_synth: %d checks, %d failures\n", checks, failures);
 		return failures == 0 ? 0 : 1;
